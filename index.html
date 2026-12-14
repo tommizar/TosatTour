@@ -3,154 +3,484 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Tosat Tour</title>
+<title>Asolo by Night - GB Edition</title>
 <style>
-  html,body{margin:0;background:#111;color:#fff;font-family:monospace;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-  #wrap{position:relative;width:100vw;height:100vh;display:flex;flex-direction:column;align-items:center}
-  canvas{background:#2d5a27;image-rendering:pixelated;max-width:100vw;max-height:70vh;margin-top:6px}
-  #hud{width:100%;padding:6px 10px;box-sizing:border-box;font-size:14px;display:flex;justify-content:space-between}
-  #msg{height:36px;padding:0 10px;font-size:14px;color:#ffd54a;text-align:center}
-  #pad{position:absolute;bottom:18px;left:18px;display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,56px);gap:4px}
-  #pad button,#act{background:#333;border:2px solid #777;color:#fff;font-size:22px;border-radius:10px;-webkit-user-select:none;user-select:none;touch-action:none}
-  #act{position:absolute;bottom:40px;right:24px;width:90px;height:90px;border-radius:50%;background:#b8322a;font-size:16px}
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; background: #1a1a1a; color: #9bbc0f;
+    font-family: 'Courier New', Courier, monospace; overflow: hidden;
+    height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  }
+  #gb-shell {
+    width: 100%; max-width: 420px; height: 100vh; background: #8b8b8b;
+    display: flex; flex-direction: column; align-items: center; padding: 10px;
+    border-left: 4px solid #666; border-right: 4px solid #666;
+  }
+  #screen-bezel {
+    width: 100%; background: #333; padding: 12px 16px 18px 16px;
+    border-radius: 10px 10px 32px 10px; box-shadow: inset 0 0 8px #000;
+  }
+  #hud {
+    display: flex; justify-content: space-between; font-size: 11px; font-weight: bold;
+    background: #0f380f; color: #9bbc0f; padding: 4px 6px; border: 2px solid #306230;
+    margin-bottom: 4px;
+  }
+  canvas {
+    width: 100%; aspect-ratio: 10 / 9; background: #9bbc0f;
+    image-rendering: pixelated; border: 2px solid #0f380f; display: block;
+  }
+  #dialog {
+    margin-top: 4px; height: 48px; background: #9bbc0f; color: #0f380f;
+    border: 3px double #0f380f; padding: 4px 6px; font-size: 11px; font-weight: bold;
+    line-height: 1.2; overflow: hidden;
+  }
+  #controls {
+    width: 100%; flex: 1; display: flex; justify-content: space-between;
+    align-items: center; padding: 10px 12px; position: relative;
+  }
+  #dpad {
+    display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px);
+  }
+  .d-btn {
+    background: #222; border: 2px solid #111; color: #888; font-size: 18px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .d-btn:active { background: #444; }
+  .d-center { background: #222; border: none; }
+  #action-btns {
+    display: flex; flex-direction: column; gap: 12px; align-items: flex-end;
+  }
+  .ab-row { display: flex; gap: 12px; transform: rotate(-15deg); }
+  .a-btn {
+    width: 52px; height: 52px; border-radius: 50%; background: #8b1e3f;
+    border: 3px solid #591127; color: #fff; font-weight: bold; font-size: 12px;
+    box-shadow: 2px 3px 0 #222; cursor: pointer;
+  }
+  .a-btn:active { transform: translate(1px, 2px); box-shadow: none; }
+  #btn-vehicle {
+    background: #306230; border-color: #0f380f; width: auto; height: 34px;
+    border-radius: 14px; padding: 0 12px; font-size: 11px;
+  }
 </style>
 </head>
 <body>
-<div id="wrap">
-  <div id="hud"><span id="luogo">Asolo</span><span id="sbronza">Sbronza: 0%</span><span id="soldi">Euro: 50</span></div>
-  <canvas id="c" width="320" height="320"></canvas>
-  <div id="msg">Cammina fino a un bar e premi BEVI.</div>
-  <div id="pad">
-    <span></span><button data-d="up">▲</button><span></span>
-    <button data-d="left">◀</button><span></span><button data-d="right">▶</button>
-    <span></span><button data-d="down">▼</button><span></span>
+<div id="gb-shell">
+  <div id="screen-bezel">
+    <div id="hud">
+      <span id="hud-loc">ASOLO</span>
+      <span id="hud-veh">PIEDI</span>
+      <span id="hud-alc">ALC:0%</span>
+      <span id="hud-eur">50€</span>
+    </div>
+    <canvas id="c" width="160" height="144"></canvas>
+    <div id="dialog">Benvenuto ad Asolo! Vai al Caffe Manin o scendi verso San Vito.</div>
   </div>
-  <button id="act">BEVI</button>
+  <div id="controls">
+    <div id="dpad">
+      <span></span><button class="d-btn" data-d="up">&#9650;</button><span></span>
+      <button class="d-btn" data-d="left">&#9664;</button><div class="d-center"></div><button class="d-btn" data-d="right">&#9654;</button>
+      <span></span><button class="d-btn" data-d="down">&#9660;</button><span></span>
+    </div>
+    <div id="action-btns">
+      <button id="btn-vehicle" class="a-btn">MEZZO</button>
+      <div class="ab-row">
+        <button id="btn-b" class="a-btn">INFO</button>
+        <button id="btn-a" class="a-btn">BEVI</button>
+      </div>
+    </div>
+  </div>
 </div>
+
 <script>
-const T=16, W=20, H=20;
-const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+const T = 16;
+const MW = 64, MH = 48;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
 
-let map=[];
-for(let y=0;y<H;y++){map[y]=[];for(let x=0;x<W;x++)map[y][x]=0;}
-for(let x=0;x<W;x++){map[10][x]=1;}
-for(let y=4;y<16;y++){map[y][4]=1;map[y][15]=1;}
-function casa(x,y,w,h){for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)map[j][i]=2;}
-casa(1,5,2,2); casa(5,5,3,2); casa(1,12,2,2); casa(5,12,3,2);
-casa(12,5,2,2); casa(16,5,3,2); casa(12,12,2,2); casa(16,12,3,2);
-[[9,2],[10,2],[9,17],[10,17],[0,9],[19,9]].forEach(([x,y])=>map[y][x]=3);
+// Game Boy Palette
+const PAL = {
+  lightest: '#9bbc0f',
+  light: '#8bac0f',
+  dark: '#306230',
+  darkest: '#0f380f'
+};
 
-const bar=[
-  {nome:'Caffe Manin', zona:'Asolo', x:6, y:7, prezzo:4},
-  {nome:'Ci Ritorno', zona:'San Vito di Altivole', x:17, y:7, prezzo:3}
+// Tile types:
+// 0: Pianura/Erba, 1: Strada Asfaltata, 2: Edificio/Mura, 3: Albero/Bosco,
+// 4: Collina/Rocca (Asolo), 5: Acqua (Brenta/Fontane), 6: Vigneto/Colli
+let map = Array.from({length: MH}, () => Array(MW).fill(0));
+
+function fillRect(x, y, w, h, t) {
+  for (let j = y; j < y + h; j++) {
+    for (let i = x; i < x + w; i++) {
+      if (i >= 0 && i < MW && j >= 0 && j < MH) map[j][i] = t;
+    }
+  }
+}
+
+// 1. Terreno morfologico: Colli Asolani a Nord-Centro (x: 18..42, y: 2..16), Pianura a Sud
+fillRect(16, 2, 28, 15, 6); // Fascia collinare
+fillRect(22, 3, 16, 10, 4); // Monte Ricco / Colle di Asolo
+// Fiume Brenta a Ovest (Bassano)
+fillRect(4, 0, 2, MH, 5);
+
+// 2. Rete stradale realistica (semplificata in scala GB)
+// Asolo Centro (x: 28, y: 8) -> discesa per Pagnano / Casella (x: 28, y: 16..22)
+fillRect(26, 7, 6, 1, 1);   // Via Browning / Piazza Garibaldi (Asolo)
+fillRect(28, 5, 1, 18, 1);  // Discesa da Asolo verso Casella d'Asolo
+fillRect(24, 15, 5, 1, 1);  // Deviazione Pagnano
+// SP248 / Strada verso Bassano (Ovest) e Montebelluna (Est)
+fillRect(5, 22, 54, 1, 1);  // Asse Est-Ovest (Bassano - Casella - Montebelluna)
+// Ponte Vecchio Bassano
+fillRect(4, 22, 2, 1, 1);
+// Strada da Casella d'Asolo (28,22) verso San Vito di Altivole (34,32) e Castelfranco (34,44)
+fillRect(28, 22, 1, 6, 1);
+fillRect(28, 28, 7, 1, 1);
+fillRect(34, 28, 1, 18, 1); // Via Schiavonesca / Direttrice San Vito -> Castelfranco
+fillRect(31, 33, 8, 1, 1);  // Centro San Vito di Altivole
+
+// 3. Edifici storici e centri abitati
+// ASOLO
+fillRect(27, 4, 3, 1, 2);   // Rocca di Asolo
+fillRect(25, 6, 2, 2, 2);   // Castello Cornaro
+fillRect(30, 6, 2, 1, 2);   // Loggia / Municipio
+fillRect(26, 8, 2, 1, 2);   // Portici Via Browning
+// PAGNANO & CASELLA D'ASOLO
+fillRect(23, 14, 2, 1, 2);  // Borgo Pagnano
+fillRect(26, 20, 2, 2, 2);  // Case Casella
+fillRect(29, 23, 2, 2, 2);  // Incrocio Casella
+// SAN VITO DI ALTIVOLE
+fillRect(32, 31, 2, 2, 2);  // Chiesa San Vito
+fillRect(36, 31, 2, 1, 2);  // Complesso Tomba Brion (est)
+fillRect(32, 34, 2, 1, 2);  // Case San Vito
+// BASSANO DEL GRAPPA (Ovest)
+fillRect(6, 20, 3, 2, 2);
+fillRect(6, 23, 3, 2, 2);
+// MONTEBELLUNA (Est)
+fillRect(55, 20, 3, 2, 2);
+fillRect(55, 23, 3, 2, 2);
+// CASTELFRANCO VENETO (Sud - Mura)
+fillRect(31, 41, 7, 5, 2);
+fillRect(32, 42, 5, 3, 1);  // Piazza dentro le mura
+fillRect(34, 41, 1, 1, 1);  // Porta Nord
+
+// Alberi sparsi e boschi collinari
+const trees = [
+  [21,5],[22,8],[33,5],[35,9],[20,12],[36,13],[15,20],[42,20],[48,24],
+  [25,26],[38,29],[30,36],[37,37],[10,18],[10,26],[52,19],[52,25]
 ];
-const zone=[{nome:'Asolo', x0:0, x1:9},{nome:'San Vito di Altivole', x0:10, x1:19}];
+trees.forEach(([x, y]) => { if (map[y][x] === 0 || map[y][x] === 6) map[y][x] = 3; });
 
-let p={x:4,y:10,dir:'down'};
-let sbronza=0, soldi=50, drinks=0;
+// POI: Bar e Luoghi Storici
+const pois = [
+  { name: 'Caffe Manin', type: 'bar', x: 27, y: 7, price: 4, drink: 'Spritz Campari', desc: 'Caffe Manin (Asolo): vista sul centro storico.' },
+  { name: 'Rocca di Asolo', type: 'landmark', x: 28, y: 5, desc: 'La Rocca: domina i colli asolani.' },
+  { name: 'Osteria Pagnano', type: 'bar', x: 24, y: 15, price: 3, drink: 'Ombra di Prosecco', desc: 'Frazione Pagnano: sosta fresca ai piedi del colle.' },
+  { name: 'Bar Casella', type: 'bar', x: 28, y: 21, price: 3, drink: 'Prosecco DOCG', desc: 'Casella d\'Asolo: bivio tra pedemontana e pianura.' },
+  { name: 'Bar Ci Ritorno', type: 'bar', x: 34, y: 33, price: 3, drink: 'Spritz Aperol', desc: 'Bar Ci Ritorno (San Vito di Altivole): tappa obbligata!' },
+  { name: 'Tomba Brion', type: 'landmark', x: 37, y: 33, desc: 'Memoriale Brion di Carlo Scarpa a San Vito.' },
+  { name: 'Ponte Vecchio', type: 'bar', x: 5, y: 22, price: 5, drink: 'Mezzo e Mezzo Nardini', desc: 'Bassano del Grappa: aperitivo sul Ponte degli Alpini!' },
+  { name: 'Bar Duomo Montebelluna', type: 'bar', x: 57, y: 22, price: 4, drink: 'Birra Media', desc: 'Montebelluna: centro cittadino.' },
+  { name: 'Osteria delle Mura', type: 'bar', x: 34, y: 43, price: 4, drink: 'Calice di Rosso', desc: 'Castelfranco Veneto: dentro le mura medievali.' }
+];
 
-const msg=document.getElementById('msg');
-function say(t){msg.textContent=t;}
-function hud(){
-  const z=zone.find(z=>p.x>=z.x0&&p.x<=z.x1);
-  document.getElementById('luogo').textContent=z?z.nome:'';
-  document.getElementById('sbronza').textContent='Sbronza: '+Math.round(sbronza)+'%';
-  document.getElementById('soldi').textContent='Euro: '+soldi;
+// Zone geografiche
+function getZone(x, y) {
+  if (x <= 12) return 'BASSANO D.G.';
+  if (x >= 50) return 'MONTEBELLUNA';
+  if (y >= 39) return 'CASTELFRANCO';
+  if (y >= 29) return 'SAN VITO ALT.';
+  if (y >= 18) return 'CASELLA ASOLO';
+  if (y >= 13 && x <= 26) return 'PAGNANO';
+  return 'ASOLO CENTRO';
 }
 
-function barVicino(){return bar.find(b=>Math.abs(b.x-p.x)+Math.abs(b.y-p.y)<=1);}
+// Stato Giocatore
+const vehicles = [
+  { id: 'PIEDI', delay: 140, roadOnly: false, alcMult: 1 },
+  { id: 'BICI',  delay: 80,  roadOnly: false, alcMult: 1.5 },
+  { id: 'AUTO',  delay: 45,  roadOnly: true,  alcMult: 3 }
+];
+let vehIdx = 0;
+let p = { x: 28, y: 8, dir: 'down' }; // Start ad Asolo vicino al Manin
+let alc = 0;
+let money = 50;
+let drinks = 0;
+let lastMove = 0;
+let activeDir = null;
 
-function muovi(d){
-  let dx=0,dy=0;
-  if(d==='up')dy=-1; if(d==='down')dy=1; if(d==='left')dx=-1; if(d==='right')dx=1;
-  if(sbronza>40 && Math.random()<(sbronza-40)/150){
-    const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
-    [dx,dy]=dirs[Math.floor(Math.random()*4)];
+const dialogEl = document.getElementById('dialog');
+function say(txt) { dialogEl.textContent = txt; }
+
+function updateHUD() {
+  document.getElementById('hud-loc').textContent = getZone(p.x, p.y);
+  document.getElementById('hud-veh').textContent = vehicles[vehIdx].id;
+  document.getElementById('hud-alc').textContent = 'ALC:' + Math.round(alc) + '%';
+  document.getElementById('hud-eur').textContent = money + '€';
+}
+
+function getNearbyPOI() {
+  return pois.find(o => Math.abs(o.x - p.x) + Math.abs(o.y - p.y) <= 1);
+}
+
+function toggleVehicle() {
+  const nextIdx = (vehIdx + 1) % vehicles.length;
+  const nextVeh = vehicles[nextIdx];
+  if (nextVeh.roadOnly && map[p.y][p.x] !== 1) {
+    say('Puoi salire in AUTO solo su una strada asfaltata!');
+    return;
   }
-  const nx=p.x+dx, ny=p.y+dy;
-  if(nx<0||ny<0||nx>=W||ny>=H)return;
-  const t=map[ny][nx];
-  if(t===2||t===3)return;
-  if(bar.some(b=>b.x===nx&&b.y===ny)) return;
-  p.x=nx;p.y=ny;p.dir=d;
-  sbronza=Math.max(0,sbronza-0.3);
-  const b=barVicino();
-  if(b)say('Sei al '+b.nome+'. Premi BEVI ('+b.prezzo+' euro).');
-  hud();
+  vehIdx = nextIdx;
+  say('Mezzo selezionato: ' + nextVeh.id + '.');
+  updateHUD();
 }
 
-function bevi(){
-  const b=barVicino();
-  if(!b){say('Non ci sono bar qui vicino.');return;}
-  if(soldi<b.prezzo){say('Non hai abbastanza soldi!');return;}
-  soldi-=b.prezzo; drinks++;
-  sbronza=Math.min(100,sbronza+12);
-  if(sbronza>=100){
-    say('Sei KO! Ti svegli su una panchina. Hai perso 10 euro.');
-    sbronza=30; soldi=Math.max(0,soldi-10);
-  } else if(sbronza>70){
-    say('Spritz numero '+drinks+'... il mondo gira.');
-  } else if(sbronza>40){
-    say('Spritz numero '+drinks+'. Si sta bene!');
+function movePlayer(dir) {
+  const now = Date.now();
+  const veh = vehicles[vehIdx];
+  if (now - lastMove < veh.delay) return;
+  lastMove = now;
+
+  let dx = 0, dy = 0;
+  if (dir === 'up') dy = -1;
+  if (dir === 'down') dy = 1;
+  if (dir === 'left') dx = -1;
+  if (dir === 'right') dx = 1;
+
+  // Effetto sbronza sulla guida / camminata
+  if (alc > 25 && Math.random() < (alc - 20) / (180 / veh.alcMult)) {
+    const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+    [dx, dy] = dirs[Math.floor(Math.random() * 4)];
+  }
+
+  const nx = p.x + dx;
+  const ny = p.y + dy;
+  if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) return;
+
+  const tile = map[ny][nx];
+  if (tile === 2 || tile === 3 || tile === 5) return; // Ostacoli
+  if (veh.roadOnly && tile !== 1) {
+    say('Con l\'AUTO non puoi andare fuori strada!');
+    return;
+  }
+
+  p.x = nx;
+  p.y = ny;
+  p.dir = dir;
+
+  // Smaltimento leggero camminando/pedalando
+  if (veh.id !== 'AUTO') alc = Math.max(0, alc - 0.15);
+
+  // Controllo Carabinieri in auto da sbronzo
+  if (veh.id === 'AUTO' && alc > 35 && Math.random() < 0.04) {
+    say('PALETTA! Ritiro patente e 20€ di multa. Torni a piedi!');
+    vehIdx = 0;
+    money = Math.max(0, money - 20);
+    alc = Math.max(0, alc - 15);
+    updateHUD();
+    return;
+  }
+
+  const poi = getNearbyPOI();
+  if (poi) {
+    if (poi.type === 'bar') {
+      say(poi.name + ' (' + poi.price + '€). Premi BEVI per ' + poi.drink + '.');
+    } else {
+      say(poi.desc);
+    }
+  }
+  updateHUD();
+}
+
+function actionDrink() {
+  const poi = getNearbyPOI();
+  if (!poi) {
+    say('Nessun bar qui. Cerca un locale ad Asolo, San Vito o nei comuni vicini.');
+    return;
+  }
+  if (poi.type !== 'bar') {
+    say(poi.desc);
+    return;
+  }
+  if (money < poi.price) {
+    say('Soldi finiti! Non puoi pagare al ' + poi.name + '.');
+    return;
+  }
+
+  money -= poi.price;
+  drinks++;
+  alc = Math.min(100, alc + 14);
+
+  if (alc >= 100) {
+    say('KO tecnico! Ti risvegli su una panchina ad Asolo (-10€).');
+    p.x = 28; p.y = 8;
+    vehIdx = 0;
+    alc = 25;
+    money = Math.max(0, money - 10);
   } else {
-    say('Spritz numero '+drinks+'. Salute!');
+    say('Bevuto ' + poi.drink + ' al ' + poi.name + '! (Totale drink: ' + drinks + ')');
   }
-  hud();
+  updateHUD();
 }
 
-// Movimento continuo: tenendo premuto si cammina ogni 140 millisecondi
-let timer=null;
-function inizia(d){
-  fine();
-  muovi(d);
-  timer=setInterval(()=>muovi(d),140);
-}
-function fine(){if(timer){clearInterval(timer);timer=null;}}
-
-document.querySelectorAll('#pad button').forEach(btn=>{
-  const d=btn.dataset.d;
-  btn.addEventListener('touchstart',e=>{e.preventDefault();inizia(d);},{passive:false});
-  btn.addEventListener('touchend',e=>{e.preventDefault();fine();},{passive:false});
-  btn.addEventListener('touchcancel',fine);
-  btn.addEventListener('mousedown',()=>inizia(d));
-  btn.addEventListener('mouseup',fine);
-  btn.addEventListener('mouseleave',fine);
-  btn.addEventListener('contextmenu',e=>e.preventDefault());
-});
-
-const act=document.getElementById('act');
-act.addEventListener('touchstart',e=>{e.preventDefault();bevi();},{passive:false});
-act.addEventListener('click',bevi);
-document.addEventListener('contextmenu',e=>e.preventDefault());
-
-window.addEventListener('keydown',e=>{
-  const m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
-  if(m[e.key])muovi(m[e.key]);
-  if(e.key===' '||e.key==='Enter')bevi();
-});
-
-const col={0:'#3f7d36',1:'#b8a47a',2:'#8a4b3a',3:'#1f4d1c'};
-function disegna(t){
-  ctx.clearRect(0,0,320,320);
-  let ox=0,oy=0;
-  if(sbronza>30){ox=Math.sin(t/200)*sbronza/25;oy=Math.cos(t/230)*sbronza/25;}
-  ctx.save();ctx.translate(ox,oy);
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    ctx.fillStyle=col[map[y][x]];
-    ctx.fillRect(x*T,y*T,T,T);
-    if(map[y][x]===2){ctx.fillStyle='#5c2f24';ctx.fillRect(x*T,y*T,T,4);}
+function actionInfo() {
+  const poi = getNearbyPOI();
+  if (poi) {
+    say(poi.desc);
+  } else {
+    say('Zona: ' + getZone(p.x, p.y) + ' [' + p.x + ',' + p.y + '] - Mezzo: ' + vehicles[vehIdx].id);
   }
-  bar.forEach(b=>{
-    ctx.fillStyle='#ffd54a';ctx.fillRect(b.x*T,b.y*T,T,T);
-    ctx.fillStyle='#000';ctx.font='10px monospace';ctx.fillText('B',b.x*T+4,b.y*T+12);
+}
+
+// Input Touch & Mouse continuo per D-Pad
+document.querySelectorAll('.d-btn').forEach(btn => {
+  const d = btn.dataset.d;
+  const start = e => { e.preventDefault(); activeDir = d; movePlayer(d); };
+  const stop = e => { e.preventDefault(); if (activeDir === d) activeDir = null; };
+  btn.addEventListener('touchstart', start, {passive: false});
+  btn.addEventListener('touchend', stop);
+  btn.addEventListener('mousedown', start);
+  btn.addEventListener('mouseup', stop);
+  btn.addEventListener('mouseleave', stop);
+});
+
+document.getElementById('btn-a').addEventListener('click', actionDrink);
+document.getElementById('btn-b').addEventListener('click', actionInfo);
+document.getElementById('btn-vehicle').addEventListener('click', toggleVehicle);
+
+window.addEventListener('keydown', e => {
+  const keys = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+  if (keys[e.key]) { activeDir = keys[e.key]; movePlayer(keys[e.key]); }
+  if (e.key === 'z' || e.key === 'Enter' || e.key === ' ') actionDrink();
+  if (e.key === 'x') actionInfo();
+  if (e.key === 'c' || e.key === 'Shift') toggleVehicle();
+});
+window.addEventListener('keyup', e => {
+  const keys = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+  if (keys[e.key] && activeDir === keys[e.key]) activeDir = null;
+});
+
+// Rendering Game Boy Style
+function drawTile(t, sx, sy) {
+  if (t === 0) { // Pianura
+    ctx.fillStyle = PAL.lightest;
+    ctx.fillRect(sx, sy, T, T);
+    ctx.fillStyle = PAL.light;
+    ctx.fillRect(sx + 3, sy + 5, 2, 2);
+    ctx.fillRect(sx + 11, sy + 12, 2, 2);
+  } else if (t === 1) { // Strada
+    ctx.fillStyle = PAL.light;
+    ctx.fillRect(sx, sy, T, T);
+    ctx.fillStyle = PAL.dark;
+    ctx.fillRect(sx + 7, sy + 7, 2, 2);
+  } else if (t === 2) { // Edificio storico / Mura
+    ctx.fillStyle = PAL.darkest;
+    ctx.fillRect(sx, sy, T, T);
+    ctx.fillStyle = PAL.dark;
+    ctx.fillRect(sx + 1, sy + 1, T - 2, 5);
+    ctx.fillStyle = PAL.lightest;
+    ctx.fillRect(sx + 3, sy + 8, 3, 4);
+    ctx.fillRect(sx + 10, sy + 8, 3, 4);
+  } else if (t === 3) { // Albero
+    ctx.fillStyle = PAL.lightest;
+    ctx.fillRect(sx, sy, T, T);
+    ctx.fillStyle = PAL.dark;
+    ctx.beginPath(); ctx.arc(sx + 8, sy + 7, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = PAL.darkest;
+    ctx.fillRect(sx + 6, sy + 11, 4, 5);
+  } else if (t === 4) { // Rocca / Colle alto
+    ctx.fillStyle = PAL.dark;
+    ctx.fillRect(sx, sy, T, T);
+    ctx.fillStyle = PAL.darkest;
+    ctx.fillRect(sx + 2, sy + 2, 12, 2);
+    ctx.fillRect(sx + 4, sy + 10, 8, 2);
+  } else if (t === 5) { // Acqua (Brenta)
+    ctx.fillStyle = PAL.dark;
+    ctx.fillRect(sx, sy, T, T);
+    ctx.fillStyle = PAL.lightest;
+    ctx.fillRect(sx + 2, sy + 4, 6, 2);
+    ctx.fillRect(sx + 8, sy + 11, 6, 2);
+  } else if (t === 6) { // Colli / Vigneti Asolani
+    ctx.fillStyle = PAL.light;
+    ctx.fillRect(sx, sy, T, T);
+    ctx.fillStyle = PAL.dark;
+    ctx.fillRect(sx + 2, sy + 3, 12, 2);
+    ctx.fillRect(sx + 2, sy + 9, 12, 2);
+  }
+}
+
+function drawPlayer(sx, sy) {
+  const veh = vehicles[vehIdx].id;
+  ctx.fillStyle = PAL.darkest;
+  if (veh === 'PIEDI') {
+    ctx.fillRect(sx + 4, sy + 2, 8, 6);  // Testa/Cappello
+    ctx.fillStyle = PAL.dark;
+    ctx.fillRect(sx + 3, sy + 8, 10, 6); // Corpo
+  } else if (veh === 'BICI') {
+    ctx.fillRect(sx + 2, sy + 10, 4, 4); // Ruota post
+    ctx.fillRect(sx + 10, sy + 10, 4, 4);// Ruota ant
+    ctx.fillRect(sx + 5, sy + 3, 6, 7);  // Ciclista
+  } else if (veh === 'AUTO') {
+    ctx.fillRect(sx + 1, sy + 4, 14, 9); // Carrozzeria
+    ctx.fillStyle = PAL.lightest;
+    ctx.fillRect(sx + 4, sy + 5, 8, 4);  // Parabrezza
+  }
+}
+
+function loop(time) {
+  if (activeDir) movePlayer(activeDir);
+
+  ctx.clearRect(0, 0, cv.width, cv.height);
+
+  // Camera centrata sul giocatore (10x9 tiles visibili)
+  const viewW = 10, viewH = 9;
+  let camX = Math.max(0, Math.min(MW - viewW, p.x - Math.floor(viewW / 2)));
+  let camY = Math.max(0, Math.min(MH - viewH, p.y - Math.floor(viewH / 2)));
+
+  // Effetto barcollo sbronza
+  let ox = 0, oy = 0;
+  if (alc > 30) {
+    ox = Math.round(Math.sin(time / 180) * (alc / 35));
+    oy = Math.round(Math.cos(time / 210) * (alc / 35));
+  }
+
+  ctx.save();
+  ctx.translate(ox, oy);
+
+  for (let y = 0; y < viewH; y++) {
+    for (let x = 0; x < viewW; x++) {
+      const mx = camX + x;
+      const my = camY + y;
+      drawTile(map[my][mx], x * T, y * T);
+    }
+  }
+
+  // Disegna POI (Insegne Bar / Monumenti)
+  pois.forEach(o => {
+    if (o.x >= camX && o.x < camX + viewW && o.y >= camY && o.y < camY + viewH) {
+      const sx = (o.x - camX) * T;
+      const sy = (o.y - camY) * T;
+      ctx.fillStyle = PAL.darkest;
+      ctx.fillRect(sx + 2, sy + 2, 12, 12);
+      ctx.fillStyle = PAL.lightest;
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText(o.type === 'bar' ? 'B' : '!', sx + 5, sy + 11);
+    }
   });
-  ctx.fillStyle='#e53935';ctx.fillRect(p.x*T+3,p.y*T+2,10,12);
-  ctx.fillStyle='#ffcc99';ctx.fillRect(p.x*T+4,p.y*T,8,5);
+
+  // Giocatore
+  drawPlayer((p.x - camX) * T, (p.y - camY) * T);
+
+  // Filtro notturno (oscuramento bordi per atmosfera "by Night")
+  ctx.fillStyle = 'rgba(15, 56, 15, 0.22)';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+
   ctx.restore();
-  requestAnimationFrame(disegna);
+  requestAnimationFrame(loop);
 }
-requestAnimationFrame(disegna);
-hud();
+
+updateHUD();
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
